@@ -1,76 +1,66 @@
-import cv2 as cv
-import glob
-import numpy as np
 import os
+import glob
+import random
+import numpy as np
+import matplotlib.pyplot as plt
+from find_corners import find_corners
+from calibrate_camera import calibrate_from_saved  # Dein existierendes Kalibrierungsmodul
 
+def main():
+    """
+    Test the effect of the number of calibration images on camera calibration accuracy (RMSE).
+    Steps:
+    1. Load all available calibration images.
+    2. Define a list of different numbers of images to test.
+    3. For each number, randomly sample images multiple times to get statistics.
+    4. Perform calibration for each sample and store the RMSE.
+    5. Plot the mean RMSE and its variation vs. number of images.
+    """
 
-def calibrate_camera(images_folder):
+    # 1️⃣ Load all images from folder
+    all_images_cam1 = sorted(glob.glob('../img/calibration/cam1/*.*'))
+    all_images_cam2 = sorted(glob.glob('../img/calibration/cam2/*.*'))
 
-    images_names = sorted(glob.glob(images_folder))
-    images = []
-    for imname in images_names:
-        im = cv.imread(imname, 1)
-        images.append(im)
+    # 2️⃣ Define number of images to test
+    num_images_list = [2, 4, 6, 10, 12, 15, 20]  # adjust according to your dataset
 
-    # criteria used by checkerboard pattern detector.
-    # Change this if the code can't find the checkerboard
-    criteria = (cv.TERM_CRITERIA_EPS + cv.TERM_CRITERIA_MAX_ITER, 30, 0.001)
+    # 3️⃣ Dictionary to store RMSE results
+    rmse_results_cam1 = {n: [] for n in num_images_list}
+    rmse_results_cam2 = {n: [] for n in num_images_list}
 
-    rows = 7  # number of checkerboard rows.
-    columns = 10  # number of checkerboard columns.
-    world_scaling = 0.025  # change this to the real world square size. Or not.
+    repetitions = 20  # Number of random samples per image count
 
-    # coordinates of squares in the checkerboard world space
-    objp = np.zeros((rows * columns, 3), np.float32)
-    objp[:, :2] = np.mgrid[0:rows, 0:columns].T.reshape(-1, 2)
-    objp = world_scaling * objp
+    # 4️⃣ Loop over different numbers of images
+    for n in num_images_list:
+        print(f"\nTesting calibration with {n} images per run...")
 
-    # frame dimensions. Frames should be the same size.
-    width = images[0].shape[1]
-    height = images[0].shape[0]
+        for _ in range(repetitions):
+            # Randomly sample n images for both cameras
+            sample_cam1 = random.sample(all_images_cam1, n)
+            sample_cam2 = random.sample(all_images_cam2, n)
 
-    # Pixel coordinates of checkerboards
-    imgpoints = []  # 2d points in image plane.
+            # Detect corners and save temporarily
+            find_corners(images_names=sample_cam1, rows=7, columns=10, world_scaling=0.025, save_file='temp_cam1_points.npz')
+            find_corners(images_names=sample_cam2, rows=7, columns=10, world_scaling=0.025, save_file='temp_cam2_points.npz')
 
-    # coordinates of the checkerboard in checkerboard world space.
-    objpoints = []  # 3d point in real world space
+            # Calibrate and get RMSE
+            rmse_cam1, _, _ = calibrate_from_saved('../data/temp_cam1_points.npz')
+            rmse_cam2, _, _ = calibrate_from_saved('../data/temp_cam2_points.npz')
 
-    for frame in images:
-        gray = cv.cvtColor(frame, cv.COLOR_BGR2GRAY)
+            rmse_results_cam1[n].append(rmse_cam1)
+            rmse_results_cam2[n].append(rmse_cam2)
 
-        # find the checkerboard
-        ret, corners = cv.findChessboardCorners(gray, (rows, columns), None)
+    os.makedirs('../data', exist_ok=True)
+    np.savez(f'../data/rmse_results_cam1_cam2_reps{repetitions}.npz', rmse_cam1=rmse_results_cam1, rmse_cam2=rmse_results_cam2)
+    print("RMSE results saved to 'rmse_results_cam1_cam2.npz'")
 
-        if ret == True:
-            # Convolution size used to improve corner detection. Don't make this too large.
-            conv_size = (11, 11)
+    print("\nMean RMSE per number of images (Camera 1):")
+    for n in num_images_list:
+        print(f"{n} images: mean={np.mean(rmse_results_cam1[n]):.4f}, std={np.std(rmse_results_cam1[n]):.4f}")
 
-            # opencv can attempt to improve the checkerboard coordinates
-            corners = cv.cornerSubPix(gray, corners, conv_size, (-1, -1), criteria)
-            cv.drawChessboardCorners(frame, (rows, columns), corners, ret)
-            cv.imshow('img', frame)
-            k = cv.waitKey(500)
+    print("\nMean RMSE per number of images (Camera 2):")
+    for n in num_images_list:
+        print(f"{n} images: mean={np.mean(rmse_results_cam2[n]):.4f}, std={np.std(rmse_results_cam2[n]):.4f}")
 
-            objpoints.append(objp)
-            imgpoints.append(corners)
-
-    ret, mtx, dist, rvecs, tvecs = cv.calibrateCamera(objpoints, imgpoints, (width, height), None, None)
-
-    print('rmse:', ret)
-    print('camera matrix:\n', mtx)
-    print('distortion coeffs:', dist)
-    # print('Rs:\n', rvecs)
-    # print('Ts:\n', tvecs)
-
-    return mtx, dist
-
-
-# Absoluter Pfad zum Projektordner (eine Ebene über /src)
-project_path = os.path.abspath(os.path.join(os.path.dirname(__file__), '..'))
-# Pfad zu den Bildern
-images_folder = os.path.join(project_path, 'img', 'calibration')
-
-print('Calibration of Camera 1:')
-mtx1, dist1 = calibrate_camera(images_folder = os.path.join(images_folder, 'cam1', '*.*'))
-print('Calibration of Camera 2:')
-mtx2, dist2 = calibrate_camera(images_folder = os.path.join(images_folder, 'cam2', '*.*'))
+if __name__ == "__main__":
+    main()
