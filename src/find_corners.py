@@ -4,17 +4,17 @@ import glob
 import os
 import random
 
-def find_corners(images_names=None, images_folder=None, rows=None, columns=None, world_scaling=None, save_file='cam1_points.npz'):
+def find_corners(images_list=None, images_folder=None, rows=None, columns=None, world_scaling=None, save_file='cam1_points.npz'):
 
-    # Load images from folder if not provided
-    if images_names is None and images_folder is not None:
-        images_names = sorted(glob.glob(images_folder))
-    elif images_names is None:
+    # Load images from folder if no images_list  provided
+    if images_list is None and images_folder is not None:
+        images_list = sorted(glob.glob(images_folder))
+    elif images_list is None:
         raise ValueError("Either images or images_folder must be provided.")
 
     images = []
 
-    for imname in images_names:
+    for imname in images_list:
         im = cv.imread(imname, 1)
         images.append(im)
 
@@ -53,7 +53,8 @@ def find_corners(images_names=None, images_folder=None, rows=None, columns=None,
             corners = cv.cornerSubPix(gray, corners, conv_size, (-1, -1), criteria)
             cv.drawChessboardCorners(frame, (rows, columns), corners, ret)
             cv.imshow('img', frame)
-            cv.waitKey(500)
+            # Uncomment line below if you want to see pictures
+            # cv.waitKey(500)
 
             objpoints.append(objp)
             imgpoints.append(corners)
@@ -65,6 +66,10 @@ def find_corners(images_names=None, images_folder=None, rows=None, columns=None,
     os.makedirs(data_path, exist_ok=True)
     np.savez(os.path.join(data_path, save_file), objpoints=objpoints, imgpoints=imgpoints, width = images[0].shape[1], height = images[0].shape[0])
     print(f"Ecken gespeichert in {data_path, save_file}")
+
+
+
+
 
 if __name__ == "__main__":
 

@@ -4,7 +4,7 @@ import matplotlib.pyplot as plt
 
 def main():
     # 🔹 1. Lade die gespeicherten RMSE-Ergebnisse
-    data = np.load('../data/rmse_results_cam1_cam2_reps20.npz', allow_pickle=True)
+    data = np.load('../data/rmse_results_cam1_cam2_reps10.npz', allow_pickle=True)
     rmse_results_cam1 = data['rmse_cam1'].item()  # dict
     rmse_results_cam2 = data['rmse_cam2'].item()  # dict
 
@@ -50,6 +50,11 @@ def main():
     axes[1].set_ylabel("RMSE (Reprojection error)")
     axes[1].grid(True)
     axes[1].legend()
+
+    # 🔹 HIER Y-ACHSE FÜR BEIDE SUBPLOTS FESTLEGEN
+    for ax in axes:
+        ax.set_ylim([0, 1.2])  # <-- deine gewünschten Grenzen
+
 
     plt.tight_layout()
     plt.show()

@@ -19,6 +19,10 @@ def calibrate_from_saved(save_file):
     return ret, mtx, dist
 
 
+
+
+
+
 if __name__ == "__main__":
-    calibrate_from_saved(save_file='../data/cam1_points.npz')
-    calibrate_from_saved(save_file='../data/cam2_points.npz')
+    calibrate_from_saved(save_file='../data/temp_cam1_points.npz')
+    calibrate_from_saved(save_file='../data/temp_cam2_points.npz')
