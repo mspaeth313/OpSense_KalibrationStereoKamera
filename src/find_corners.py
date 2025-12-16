@@ -52,9 +52,12 @@ def find_corners(images_list=None, images_folder=None, rows=None, columns=None, 
             # opencv can attempt to improve the checkerboard coordinates
             corners = cv.cornerSubPix(gray, corners, conv_size, (-1, -1), criteria)
             cv.drawChessboardCorners(frame, (rows, columns), corners, ret)
-            cv.imshow('img', frame)
+
+            # cv.imshow('img', frame)
+            cv.imshow('img', cv.resize(frame, None, fx=0.3, fy=0.3, interpolation=cv.INTER_AREA))
             # Uncomment line below if you want to see pictures
-            # cv.waitKey(500)
+
+            cv.waitKey(500)
 
             objpoints.append(objp)
             imgpoints.append(corners)
@@ -65,7 +68,7 @@ def find_corners(images_list=None, images_folder=None, rows=None, columns=None, 
 
     os.makedirs(data_path, exist_ok=True)
     np.savez(os.path.join(data_path, save_file), objpoints=objpoints, imgpoints=imgpoints, width = images[0].shape[1], height = images[0].shape[0])
-    print(f"Ecken gespeichert in {data_path, save_file}")
+    print(f"{len(imgpoints)} Ecken gespeichert in {data_path, save_file}")
 
 
 
